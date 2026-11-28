@@ -84,7 +84,7 @@
     filmIndex = (index + films.length) % films.length;
     const link = films[filmIndex];
     video.src = link.getAttribute('href');
-    video.poster = link.querySelector('img').getAttribute('src');
+    video.poster = link.querySelector('img').dataset.src || link.querySelector('img').getAttribute('src');
     video.style.aspectRatio = `${link.dataset.width}/${link.dataset.height}`;
     video.muted = savedMuted;
     video.volume = savedVolume;
@@ -149,13 +149,16 @@
   const motionToggle = document.querySelector('.motion-toggle');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
+  let posterPainted = false;
+  let slowPoster = false;
+  let motionRequested = false;
   let motionPaused = false;
   let motionBlocked = false;
   let inView = true;
   let motionAttempt = 0;
   let frameRequest;
   function limitedConnection() {
-    return connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
+    return slowPoster || connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType) || (connection?.downlink > 0 && connection.downlink < 0.8);
   }
   function stopMotion(unload = false) {
     motionAttempt += 1;
@@ -169,13 +172,15 @@
     }
   }
   function syncMotion() {
-    const prohibited = reducedMotion.matches || limitedConnection();
-    motionToggle.hidden = prohibited || slide !== 0;
-    motionToggle.setAttribute('aria-label', motionPaused || motionBlocked ? 'Включить анимацию' : 'Остановить анимацию');
-    motionToggle.classList.toggle('is-paused', motionPaused || motionBlocked);
-    if (prohibited || slide !== 0) { stopMotion(true); return; }
+    const prohibited = reducedMotion.matches;
+    const waitForRequest = limitedConnection() && !motionRequested;
+    motionToggle.hidden = prohibited || slide !== 0 || !posterPainted;
+    motionToggle.setAttribute('aria-label', motionPaused || motionBlocked || waitForRequest ? 'Включить анимацию' : 'Остановить анимацию');
+    motionToggle.classList.toggle('is-paused', motionPaused || motionBlocked || waitForRequest);
+    if (prohibited || slide !== 0 || waitForRequest) { stopMotion(true); return; }
+    if (!posterPainted) return;
     if (motionPaused || motionBlocked || document.hidden || !inView || viewer.open) { stopMotion(); return; }
-    const desired = mobile.matches ? 'assets/editorial/hero-loop-mobile.mp4' : 'assets/editorial/hero-loop-wide.mp4';
+    const desired = mobile.matches ? 'assets/editorial/hero-loop-mobile.mp4?v=20261128-motion2' : 'assets/editorial/hero-loop-wide.mp4?v=20261128-motion2';
     if (motion.getAttribute('src') !== desired) {
       stopMotion();
       motion.src = desired;
@@ -208,7 +213,8 @@
     motionToggle.classList.add('is-paused');
   });
   motionToggle.addEventListener('click', () => {
-    if (motionBlocked) { motionBlocked = false; motionPaused = false; motion.removeAttribute('src'); }
+    if (limitedConnection() && !motionRequested) { motionRequested = true; motionPaused = false; }
+    else if (motionBlocked) { motionBlocked = false; motionPaused = false; motion.removeAttribute('src'); }
     else motionPaused = !motionPaused;
     syncMotion();
   });
@@ -220,6 +226,40 @@
     inView = entries[0].isIntersecting;
     syncMotion();
   }, { threshold: 0.15 }).observe(document.querySelector('.hero'));
-  image.decode().catch(() => {}).then(syncMotion);
+  // Paint the responsive poster before any MP4 or near-fold gallery image.
+  image.decode().catch(() => {}).then(() => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  })).then(() => {
+    posterPainted = true;
+    const latinFont = document.createElement('link');
+    latinFont.rel = 'stylesheet';
+    latinFont.href = 'editorial-latin.css?v=20261128-motion2';
+    document.head.append(latinFont);
+    // Optional form assets are not needed to render the hero or its contacts.
+    const formStyle = document.querySelector('[data-after-hero-href]');
+    const loadForm = () => {
+      const formScript = document.querySelector('[data-after-hero-src]');
+      if (formScript) formScript.src = formScript.dataset.afterHeroSrc;
+    };
+    if (formStyle) {
+      formStyle.addEventListener('load', loadForm, { once: true });
+      formStyle.addEventListener('error', loadForm, { once: true });
+      formStyle.href = formStyle.dataset.afterHeroHref;
+    } else loadForm();
+    slowPoster = performance.now() > 1800;
+    const thumbnails = [...document.querySelectorAll('.film img[data-src]')];
+    const loadThumbnail = img => { img.src = img.dataset.src; };
+    if ('IntersectionObserver' in window) {
+      const thumbnailsObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          loadThumbnail(entry.target);
+          thumbnailsObserver.unobserve(entry.target);
+        });
+      }, { rootMargin: '160px 0px' });
+      thumbnails.forEach(img => thumbnailsObserver.observe(img));
+    } else thumbnails.forEach(loadThumbnail);
+    syncMotion();
+  });
 
 })();
