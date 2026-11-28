@@ -26,3 +26,7 @@
 @media(max-width:600px){.film-2 img,.film-3 img{object-fit:cover;object-position:center bottom}.duration{top:10px;bottom:auto}}
 @media(max-width:350px){.section-count{display:none}}
 @media(min-width:601px) and (max-width:800px){.header nav{padding-inline:8px;gap:4px}.header nav a{font-size:13px;padding-inline:12px}}
+
+/* An independently encoded silent loop. The full-resolution poster stays until a video frame is painted. */
+.hero-motion{position:absolute;inset:0;z-index:-2;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 44%;opacity:0;pointer-events:none}.hero-motion.is-playing{opacity:1}.motion-toggle{position:absolute;left:max(56px,calc((100% - 1312px)/2));bottom:16px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#101720aa;color:white;border:1px solid #ffffff66}.motion-toggle:hover{background:#101720}.motion-toggle.is-paused svg{display:none}.motion-toggle.is-paused::after{content:'';border-block:7px solid transparent;border-left:11px solid currentColor;margin-left:3px}
+@media(max-width:1000px){.motion-toggle{left:32px}}@media(max-width:600px){.hero-motion{object-position:center center}.motion-toggle{left:20px;bottom:12px}}@media(prefers-reduced-motion:reduce){.hero-motion,.motion-toggle{display:none}}

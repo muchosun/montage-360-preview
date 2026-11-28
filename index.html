@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://montazh360.ru/assets/share-preview.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:alt" content="Кадр из видеопримера: воздушный шар над горной долиной.">
-  <link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="editorial.css?v=1"><script src="editorial.js?v=1" defer></script><link rel="stylesheet" href="lead-form.css?v=20261128-lead1">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="preload" as="image" href="assets/editorial/hero-motion-mobile.webp" media="(max-width: 600px)" fetchpriority="high"><link rel="preload" as="image" href="assets/editorial/hero-motion-wide.webp" media="(min-width: 601px)" fetchpriority="high"><link rel="preload" href="assets/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="editorial.css?v=20261128-motion1"><script src="editorial.js?v=20261128-motion1" defer></script><link rel="stylesheet" href="lead-form.css?v=20261128-lead1">
   <script src="analytics-config.js?v=20261128-ux1" defer></script>
   <script src="analytics.js?v=20261128-ux1" defer></script>
   <script src="lead-config.js?v=20261128-lead1" defer></script>
@@ -19,8 +19,10 @@
 </head>
 <body><a class="skip" href="#examples">К примерам видео</a>
 <main><section class="hero" aria-labelledby="hero-title">
-<picture class="hero-picture" id="hero-picture"><source media="(max-width: 600px)" srcset="assets/editorial/hero-mobile.webp"><img id="hero-image" src="assets/editorial/hero-wide.webp" width="960" height="540" alt="Вид вперёд на бобслейную трассу" fetchpriority="high"></picture>
+<picture class="hero-picture" id="hero-picture"><source media="(max-width: 600px)" srcset="assets/editorial/hero-motion-mobile.webp"><img id="hero-image" src="assets/editorial/hero-motion-wide.webp" width="960" height="540" alt="Вид вперёд на бобслейную трассу" fetchpriority="high"></picture>
+<video class="hero-motion" id="hero-motion" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback></video>
 <div class="hero-shade"></div>
+<button class="motion-toggle" type="button" aria-label="Остановить анимацию" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 6v12M16 6v12" stroke="currentColor" stroke-width="3"/></svg></button>
 <header class="header"><a class="brand" href="#" aria-label="Монтаж 360° — начало">монтаж 360°</a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation" aria-label="Открыть меню"><span></span><span></span><span></span></button><nav id="navigation" aria-label="Основная навигация"><a href="#examples">Примеры</a><a href="#venues">Для площадок</a><a href="#contact">Контакты</a></nav></header>
 <div class="hero-copy"><h1 id="hero-title">Заезд, который<br class="desktop-break"> хочется пересмотреть</h1><p id="hero-description">Монтируем видео 360° и обычные ролики для трасс, прокатов и аттракционов.</p><button class="button hero-play" type="button" data-open="hero"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 4.5 20 12 8 19.5Z" fill="currentColor"/></svg><span>Смотреть заезд</span></button></div>
 <div class="carousel-controls" role="group" aria-label="Выбор примера на первом экране"><button type="button" aria-label="Бобслейная трасса, слайд 1 из 3" aria-pressed="true" data-slide="0"><span></span></button><button type="button" aria-label="Квадротуры, слайд 2 из 3" aria-pressed="false" data-slide="1"><span></span></button><button type="button" aria-label="Рафтинг, слайд 3 из 3" aria-pressed="false" data-slide="2"><span></span></button></div>

@@ -27,7 +27,7 @@
   mobile.addEventListener('change', () => closeMenu());
 
   const slides = [
-    { title: 'Бобслейная трасса', image: 'assets/editorial/hero-wide.webp', mobileImage: 'assets/editorial/hero-mobile.webp', alt: 'Вид вперёд на бобслейную трассу', desktopFilm: 'bobsleigh-archive', mobileFilm: 'sanki-warm-pov' },
+    { title: 'Бобслейная трасса', image: 'assets/editorial/hero-motion-wide.webp', mobileImage: 'assets/editorial/hero-motion-mobile.webp', alt: 'Вид вперёд на бобслейную трассу', desktopFilm: 'bobsleigh-archive', mobileFilm: 'sanki-warm-pov' },
     { title: 'Квадротуры', image: 'assets/examples/atv-tour.webp', alt: 'Квадроциклы на лесном маршруте', desktopFilm: 'atv-tour', mobileFilm: 'atv-tour' },
     { title: 'Рафтинг', image: 'assets/examples/rafting.webp', alt: 'Вид из лодки на реку и горы', desktopFilm: 'rafting', mobileFilm: 'rafting' }
   ];
@@ -44,6 +44,7 @@
     slideButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === slide)));
     document.querySelector('#slide-status').textContent = `${current.title}, ${slide + 1} из 3`;
     document.querySelector('.hero-play').setAttribute('aria-label', `Смотреть заезд: ${current.title}`);
+    syncMotion();
     if (focus) slideButtons[slide].focus();
   }
   slideButtons.forEach((button, index) => button.addEventListener('click', () => selectSlide(index)));
@@ -96,6 +97,7 @@
     trigger = element;
     closeMenu();
     if (!viewer.open) viewer.showModal();
+    syncMotion();
     loadFilm(index);
   }
   function cleanup() {
@@ -110,6 +112,7 @@
   function closeViewer() {
     cleanup();
     if (viewer.open) viewer.close();
+    syncMotion();
     trigger?.focus({ preventScroll: true });
   }
   films.forEach((link, index) => link.addEventListener('click', event => {
@@ -140,4 +143,83 @@
     status.textContent = 'Не удалось загрузить видео. Проверьте соединение и попробуйте ещё раз.';
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); });
+
+  // The poster is always behind this silent, independent hero clip.
+  const motion = document.querySelector('#hero-motion');
+  const motionToggle = document.querySelector('.motion-toggle');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const connection = navigator.connection;
+  let motionPaused = false;
+  let motionBlocked = false;
+  let inView = true;
+  let motionAttempt = 0;
+  let frameRequest;
+  function limitedConnection() {
+    return connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
+  }
+  function stopMotion(unload = false) {
+    motionAttempt += 1;
+    if (frameRequest !== undefined && motion.cancelVideoFrameCallback) motion.cancelVideoFrameCallback(frameRequest);
+    frameRequest = undefined;
+    motion.classList.remove('is-playing');
+    motion.pause();
+    if (unload && motion.hasAttribute('src')) {
+      motion.removeAttribute('src');
+      motion.load();
+    }
+  }
+  function syncMotion() {
+    const prohibited = reducedMotion.matches || limitedConnection();
+    motionToggle.hidden = prohibited || slide !== 0;
+    motionToggle.setAttribute('aria-label', motionPaused || motionBlocked ? 'Включить анимацию' : 'Остановить анимацию');
+    motionToggle.classList.toggle('is-paused', motionPaused || motionBlocked);
+    if (prohibited || slide !== 0) { stopMotion(true); return; }
+    if (motionPaused || motionBlocked || document.hidden || !inView || viewer.open) { stopMotion(); return; }
+    const desired = mobile.matches ? 'assets/editorial/hero-loop-mobile.mp4' : 'assets/editorial/hero-loop-wide.mp4';
+    if (motion.getAttribute('src') !== desired) {
+      stopMotion();
+      motion.src = desired;
+      motion.muted = true;
+      motion.defaultMuted = true;
+      motion.load();
+    }
+    const attempt = ++motionAttempt;
+    const reveal = () => {
+      if (attempt === motionAttempt && !motion.paused && motion.readyState >= 2) motion.classList.add('is-playing');
+    };
+    const waitForFrame = () => {
+      if (attempt !== motionAttempt) return;
+      if (motion.requestVideoFrameCallback) frameRequest = motion.requestVideoFrameCallback(reveal);
+      else requestAnimationFrame(() => requestAnimationFrame(reveal));
+    };
+    motion.play().then(waitForFrame).catch(() => {
+      if (attempt !== motionAttempt) return;
+      motionBlocked = true;
+      stopMotion();
+      motionToggle.setAttribute('aria-label', 'Включить анимацию');
+      motionToggle.classList.add('is-paused');
+    });
+  }
+  motion.addEventListener('error', () => {
+    if (!motion.hasAttribute('src')) return;
+    motionBlocked = true;
+    stopMotion();
+    motionToggle.setAttribute('aria-label', 'Включить анимацию');
+    motionToggle.classList.add('is-paused');
+  });
+  motionToggle.addEventListener('click', () => {
+    if (motionBlocked) { motionBlocked = false; motionPaused = false; motion.removeAttribute('src'); }
+    else motionPaused = !motionPaused;
+    syncMotion();
+  });
+  reducedMotion.addEventListener('change', syncMotion);
+  mobile.addEventListener('change', syncMotion);
+  connection?.addEventListener('change', syncMotion);
+  document.addEventListener('visibilitychange', syncMotion);
+  new IntersectionObserver(entries => {
+    inView = entries[0].isIntersecting;
+    syncMotion();
+  }, { threshold: 0.15 }).observe(document.querySelector('.hero'));
+  image.decode().catch(() => {}).then(syncMotion);
+
 })();
