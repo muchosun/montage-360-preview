@@ -231,6 +231,9 @@
     requestAnimationFrame(() => requestAnimationFrame(resolve));
   })).then(() => {
     posterPainted = true;
+    document.querySelectorAll('[data-after-hero-style]').forEach(style => {
+      style.href = style.dataset.afterHeroStyle;
+    });
     const latinFont = document.createElement('link');
     latinFont.rel = 'stylesheet';
     latinFont.href = 'editorial-latin.css?v=20261128-motion2';
@@ -247,7 +250,7 @@
       formStyle.href = formStyle.dataset.afterHeroHref;
     } else loadForm();
     slowPoster = performance.now() > 1800;
-    const thumbnails = [...document.querySelectorAll('.film img[data-src]')];
+    const thumbnails = [...document.querySelectorAll('.film img[data-src], .message-video img[data-src]')];
     const loadThumbnail = img => { img.src = img.dataset.src; };
     if ('IntersectionObserver' in window) {
       const thumbnailsObserver = new IntersectionObserver(entries => {
