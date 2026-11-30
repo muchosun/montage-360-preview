@@ -1,5 +1,36 @@
 (() => {
   'use strict';
+  const feedbackForm = document.querySelector('#feedback-form');
+  if (feedbackForm && navigator.clipboard?.writeText) {
+    const message = document.querySelector('#feedback-message');
+    const status = document.querySelector('#feedback-status');
+    const telegram = document.querySelector('#feedback-telegram');
+    message.addEventListener('input', () => {
+      message.setCustomValidity('');
+      status.textContent = '';
+    });
+    feedbackForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const text = message.value.trim();
+      if (!text) {
+        message.setCustomValidity('Напишите сообщение.');
+        message.reportValidity();
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        message.focus();
+        message.select();
+        status.textContent = 'Не удалось скопировать текст. Скопируйте его вручную и нажмите «Открыть Telegram».';
+        return;
+      }
+      status.textContent = 'Текст скопирован. Вставьте его в чат.';
+      telegram.click();
+    });
+    feedbackForm.hidden = false;
+  }
+
   const menuButton = document.querySelector('.menu-toggle');
   const navigation = document.querySelector('#navigation');
   const mobile = window.matchMedia('(max-width: 600px)');
@@ -238,17 +269,6 @@
     latinFont.rel = 'stylesheet';
     latinFont.href = 'editorial-latin.css?v=20261128-motion2';
     document.head.append(latinFont);
-    // Optional form assets are not needed to render the hero or its contacts.
-    const formStyle = document.querySelector('[data-after-hero-href]');
-    const loadForm = () => {
-      const formScript = document.querySelector('[data-after-hero-src]');
-      if (formScript) formScript.src = formScript.dataset.afterHeroSrc;
-    };
-    if (formStyle) {
-      formStyle.addEventListener('load', loadForm, { once: true });
-      formStyle.addEventListener('error', loadForm, { once: true });
-      formStyle.href = formStyle.dataset.afterHeroHref;
-    } else loadForm();
     slowPoster = performance.now() > 1800;
     const thumbnails = [...document.querySelectorAll('.film img[data-src], .message-video img[data-src]')];
     const loadThumbnail = img => { img.src = img.dataset.src; };

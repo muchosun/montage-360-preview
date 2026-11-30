@@ -23,3 +23,15 @@
 /* An independently encoded silent loop. The full-resolution poster stays until a video frame is painted. */
 .hero-motion{position:absolute;inset:0;z-index:-2;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 44%;opacity:0;pointer-events:none}.hero-motion.is-playing{opacity:1}.motion-toggle{position:absolute;left:max(56px,calc((100% - 1312px)/2));bottom:16px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#101720aa;color:white;border:1px solid #ffffff66}.motion-toggle:hover{background:#101720}.motion-toggle.is-paused svg{display:none}.motion-toggle.is-paused::after{content:'';border-block:7px solid transparent;border-left:11px solid currentColor;margin-left:3px}
 @media(max-width:1000px){.motion-toggle{left:32px}}@media(max-width:600px){.hero-motion{object-position:center center}.motion-toggle{left:20px;bottom:12px}}@media(prefers-reduced-motion:reduce){.hero-motion,.motion-toggle{display:none}}
+
+/* A feedback draft stays on the device until the visitor sends it in Telegram. */
+.contact-links{margin-top:24px}
+.feedback-telegram{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:650;text-decoration:underline;text-underline-offset:.22em}
+#lead:has(.feedback-form[hidden]){display:none}
+.feedback-form:not([hidden]){display:grid;gap:12px;justify-items:start}
+.feedback-form label{font-weight:700}
+.feedback-form textarea{width:100%;min-height:112px;padding:12px 14px;resize:vertical;border:1px solid #86878a;border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+.feedback-form textarea:focus-visible{outline:3px solid #e64440;outline-offset:3px}
+.contact .feedback-hint,.contact .feedback-status{margin:0;font-size:.9375rem}
+.feedback-form .feedback-status:empty{position:absolute}
+@media(max-width:600px){.feedback-form .button{width:100%;padding-inline:14px;text-align:center}}
