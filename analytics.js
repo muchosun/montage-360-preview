@@ -2,7 +2,8 @@
   "use strict";
   // Previews, the guest page and HTTP never load a counter or store attribution.
   if (location.protocol !== "https:" || location.hostname !== "montazh360.ru" ||
-      !["/", "/index.html"].includes(location.pathname) || window.M360_ANALYTICS_READY) return;
+      !["/", "/index.html", "/video-s-zaezda.html", "/montage-video-360.html"].includes(location.pathname) ||
+      window.M360_ANALYTICS_READY) return;
   window.M360_ANALYTICS_READY = true;
 
   const keys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
