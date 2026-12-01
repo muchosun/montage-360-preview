@@ -1,4 +1,4 @@
-"""Private YDB storage. Four-table atomic insert includes a notification outbox."""
+"""Private YDB storage with an optional notification outbox."""
 import json
 import logging
 import os
@@ -11,6 +11,7 @@ class YdbRepository:
     def __init__(self):
         import ydb
         self.ydb = ydb
+        self.queue_notifications = os.getenv('QUEUE_NOTIFICATIONS') == 'true'
         logging.getLogger('ydb').setLevel(logging.CRITICAL)
         database = os.environ['YDB_DATABASE']
         if not database.startswith('/ru-central1/'): raise RuntimeError('unsupported_region')
@@ -47,8 +48,12 @@ class YdbRepository:
                     counts.append((bucket, hits + 1))
                 self._execute(tx, '''DECLARE $key AS Utf8; DECLARE $fingerprint AS Utf8; DECLARE $id AS Utf8; DECLARE $payload AS Utf8; DECLARE $now AS Uint64; DECLARE $expires AS Uint64;
                     INSERT INTO leads (id,payload,created_at,expires_at) VALUES ($id,$payload,$now,$expires);
-                    INSERT INTO lead_requests (request_key,fingerprint,lead_id,expires_at) VALUES ($key,$fingerprint,$id,$expires);
-                    INSERT INTO lead_outbox (id,status,attempts,due_at,lease_until,lease_token,expires_at) VALUES ($id,"pending",0,$now,0,"",$expires);''', key=key, fingerprint=fingerprint, id=lead_id, payload=payload, now=now, expires=expires)
+                    INSERT INTO lead_requests (request_key,fingerprint,lead_id,expires_at) VALUES ($key,$fingerprint,$id,$expires);''',
+                    key=key, fingerprint=fingerprint, id=lead_id, payload=payload, now=now, expires=expires)
+                if self.queue_notifications:
+                    self._execute(tx, '''DECLARE $id AS Utf8; DECLARE $now AS Uint64; DECLARE $expires AS Uint64;
+                        INSERT INTO lead_outbox (id,status,attempts,due_at,lease_until,lease_token,expires_at) VALUES ($id,"pending",0,$now,0,"",$expires);''',
+                        id=lead_id, now=now, expires=expires)
                 for bucket, hits in counts:
                     self._execute(tx, 'DECLARE $key AS Utf8; DECLARE $hits AS Uint64; DECLARE $expires AS Uint64; UPSERT INTO lead_limits (bucket,hits,expires_at) VALUES ($key,$hits,$expires);', key=bucket, hits=hits, expires=now+1800)
                 tx.commit()

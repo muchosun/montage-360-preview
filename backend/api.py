@@ -29,6 +29,7 @@ def validate(data, consent_version):
     if set(data) - allowed: raise Invalid({'form': 'Проверьте данные формы.'})
     clean, errors = {}, {}
     for key, limit, required in [('venue', 180, True), ('city', 100, True), ('contact', 160, True), ('comment', 1500, False)]:
+        if key == 'city' and key not in data: continue
         value = data.get(key, '')
         if not isinstance(value, str) or len(value) > limit or (required and not value.strip()):
             errors[key] = 'Заполните поле корректно.'
@@ -36,6 +37,7 @@ def validate(data, consent_version):
             errors[key] = 'Удалите недопустимые символы.'
         else: clean[key] = value.strip()
     for key, choices in [('activity', ACTIVITIES), ('cameras', {'yes', 'no', 'unsure'}), ('contact_type', {'phone', 'email', 'telegram'})]:
+        if key == 'cameras' and key not in data: continue
         value = data.get(key)
         if not isinstance(value, str) or value not in choices: errors[key] = 'Выберите вариант.'
         else: clean[key] = value
@@ -50,7 +52,8 @@ def validate(data, consent_version):
         username = re.sub(r'^https://t\.me/', '', contact).lstrip('@')
         if not re.fullmatch(r'[A-Za-z0-9_]{5,32}', username): errors['contact'] = 'Укажите имя пользователя Telegram.'
     flow = data.get('flow')
-    if flow in ('', None): clean['flow'] = None
+    if flow in ('', None):
+        if 'flow' in data: clean['flow'] = None
     elif isinstance(flow, bool) or not isinstance(flow, int) or not 0 <= flow <= 100_000:
         errors['flow'] = 'Укажите целое число гостей в день или оставьте поле пустым.'
     else: clean['flow'] = flow
