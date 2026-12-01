@@ -27,7 +27,7 @@
   mobile.addEventListener('change', () => closeMenu());
 
   const slides = [
-    { title: 'Бобслейная трасса', image: 'assets/editorial/hero-motion-wide.webp', mobileImage: 'assets/editorial/hero-motion-mobile.webp', alt: 'Вид вперёд на бобслейную трассу', desktopFilm: 'bobsleigh-archive', mobileFilm: 'sanki-warm-pov' },
+    { title: 'Бобслейная трасса', image: 'assets/editorial/hero-motion-wide-hd.webp', mobileImage: 'assets/editorial/hero-motion-mobile.webp', alt: 'Вид вперёд на бобслейную трассу', desktopFilm: 'bobsleigh-archive', mobileFilm: 'sanki-warm-pov' },
     { title: 'Квадротуры', image: 'assets/examples/atv-tour.webp', alt: 'Квадроциклы на лесном маршруте', desktopFilm: 'atv-tour', mobileFilm: 'atv-tour' },
     { title: 'Рафтинг', image: 'assets/examples/rafting.webp', alt: 'Вид из лодки на реку и горы', desktopFilm: 'rafting', mobileFilm: 'rafting' }
   ];
@@ -61,6 +61,7 @@
   const viewer = document.querySelector('#viewer');
   const video = document.querySelector('#video');
   const retry = document.querySelector('.retry');
+  const hdLink = document.querySelector('.viewer-hd');
   const status = document.querySelector('.video-status');
   let filmIndex = 0;
   let trigger;
@@ -83,6 +84,9 @@
     video.pause();
     filmIndex = (index + films.length) % films.length;
     const link = films[filmIndex];
+    hdLink.hidden = !link.dataset.hdSrc;
+    if (link.dataset.hdSrc) hdLink.href = link.dataset.hdSrc;
+    else hdLink.removeAttribute('href');
     video.src = link.getAttribute('href');
     video.poster = link.querySelector('img').dataset.src || link.querySelector('img').getAttribute('src');
     video.style.aspectRatio = `${link.dataset.width}/${link.dataset.height}`;
@@ -180,7 +184,7 @@
     if (prohibited || slide !== 0 || waitForRequest) { stopMotion(true); return; }
     if (!posterPainted) return;
     if (motionPaused || motionBlocked || document.hidden || !inView || viewer.open) { stopMotion(); return; }
-    const desired = mobile.matches ? 'assets/editorial/hero-loop-mobile.mp4?v=20261128-motion2' : 'assets/editorial/hero-loop-wide.mp4?v=20261128-motion2';
+    const desired = mobile.matches ? 'assets/editorial/hero-loop-mobile.mp4?v=20261128-motion2' : 'assets/editorial/hero-loop-wide-hd.mp4';
     if (motion.getAttribute('src') !== desired) {
       stopMotion();
       motion.src = desired;
