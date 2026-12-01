@@ -82,7 +82,7 @@
     if (type.value === "telegram" && !/^[A-Za-z0-9_]{5,32}$/.test(contact.value.replace(/^https:\/\/t\.me\//, "").replace(/^@/, ""))) errors.contact = "Проверьте имя пользователя Telegram.";
     if (Object.keys(errors).length) { showErrors(errors); return; }
     const value = name => form.elements.namedItem(name).value.trim();
-    const data = {venue:value("venue"),city:value("city"),activity:value("activity"),cameras:value("cameras"),contact_type:type.value,contact:contact.value.trim(),flow:value("flow") === "" ? null : Number(value("flow")),comment:value("comment"),consent:true,consent_version:config.consentVersion,attribution:window.M360Attribution ? window.M360Attribution.get() : {}};
+    const data = {venue:value("venue"),activity:value("activity"),contact_type:type.value,contact:contact.value.trim(),comment:value("comment"),consent:true,consent_version:config.consentVersion,attribution:window.M360Attribution ? window.M360Attribution.get() : {}};
     sending = true; busy(true); button.textContent = "Отправляем…"; status.textContent = "Ждём подтверждение приёма заявки.";
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
@@ -92,10 +92,12 @@
       const fingerprint = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
       if (!pending || !uuid.test(pending.key) || pending.fingerprint !== fingerprint) pending = {key:crypto.randomUUID(),fingerprint};
       try { sessionStorage.setItem(pendingKey, JSON.stringify(pending)); } catch { /* Retry still works within this page. */ }
-      const response = await fetch(endpoint.href, {method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":pending.key},body,signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
+      const response = await fetch(endpoint.href, {method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":pending.key},body,signal:controller.signal,credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
       const result = await response.json();
-      if (!response.ok || result.ok !== true || !uuid.test(result.id || "")) {
-        if (response.status === 422 && result.errors) { busy(false); showErrors(result.errors); }
+      const saved = (response.status === 201 && result?.duplicate === false) ||
+        (response.status === 200 && result?.duplicate === true);
+      if (!saved || result.ok !== true || !uuid.test(result.id || "")) {
+        if (response.status === 422 && result?.errors) { busy(false); showErrors(result.errors); }
         if (response.status === 409) { pending = null; try { sessionStorage.removeItem(pendingKey); } catch {} }
         throw new Error(response.status === 429 ? "limit" : "unconfirmed");
       }
@@ -105,7 +107,8 @@
       // Only a confirmed persisted ID reaches this path. Contact clicks never do.
       if (!seen.has(result.id)) {
         seen.add(result.id);
-        try { sessionStorage.setItem(acceptedKey, JSON.stringify([...seen].slice(-20))); sessionStorage.removeItem(pendingKey); } catch {}
+        // Keep the last request key for the same payload after a reload in this tab.
+        try { sessionStorage.setItem(acceptedKey, JSON.stringify([...seen].slice(-20))); } catch {}
         const id = Number(window.M360_ANALYTICS && window.M360_ANALYTICS.counterId);
         if (window.M360_ANALYTICS_READY && id > 0 && typeof window.ym === "function") {
           try { window.ym(id,"reachGoal","lead_form_success"); } catch { /* The saved request remains successful if analytics is blocked. */ }
