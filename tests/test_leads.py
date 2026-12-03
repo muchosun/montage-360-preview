@@ -27,6 +27,18 @@ class LeadTests(unittest.TestCase):
         self.assertEqual(self.repo.leads[data['id']]['payload']['attribution']['utm_source'],'qa')
         self.assertNotIn('example.test',r['body']);self.assertNotIn('Тестовая',r['body'])
 
+    def test_minimal_form_only_saves_fields_actually_supplied(self):
+        data = payload()
+        for field in ('city', 'cameras', 'flow', 'comment'):
+            del data[field]
+        result = self.call(event(data))
+        self.assertEqual(result['statusCode'], 201)
+        lead_id = json.loads(result['body'])['id']
+        saved = self.repo.leads[lead_id]['payload']
+        self.assertTrue({'city', 'cameras', 'flow'}.isdisjoint(saved))
+        self.assertEqual(saved['comment'], '')
+        self.assertEqual(saved['contact'], data['contact'])
+
     def test_parallel_retries_create_one_record(self):
         e=event()
         with ThreadPoolExecutor(max_workers=12) as pool:results=list(pool.map(lambda _:self.call(e),range(40)))
