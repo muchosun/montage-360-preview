@@ -1,0 +1,36 @@
+openapi: 3.0.0
+info:
+  title: montage-360-telegram-pilot
+  version: 1.0.0
+x-yc-apigateway:
+  smartWebSecurity:
+    securityProfileId: ${SYNTHETIC_TEST_SECURITY_PROFILE_ID}
+paths:
+  /telegram-pilot:
+    options:
+      responses:
+        '204': { description: CORS preflight }
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 204
+        http_headers:
+          Access-Control-Allow-Origin: https://montazh360.ru
+          Access-Control-Allow-Methods: POST, OPTIONS
+          Access-Control-Allow-Headers: Content-Type, Authorization
+          Cache-Control: no-store
+          Vary: Origin
+        content:
+          '*': ''
+    post:
+      responses:
+        '200': { description: Telegram confirmed delivery to the configured private chat }
+        '401': { description: Invalid pilot key }
+        '422': { description: Synthetic UUID required }
+        '502': { description: Telegram rejected the request }
+        '503': { description: Disabled or delivery unconfirmed }
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${TELEGRAM_PILOT_FUNCTION_ID}
+        service_account_id: ${TELEGRAM_GATEWAY_SERVICE_ACCOUNT_ID}
+        tag: telegram-pilot
+        payload_format_version: '1.0'
