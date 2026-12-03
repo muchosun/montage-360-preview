@@ -7,14 +7,25 @@ function setup({host='montazh360.ru',protocol='https:',path='/',id=114749900,sea
  document:{scripts,createElement:()=>({}),head:{appendChild:s=>scripts.push(s)},addEventListener:(n,f)=>listeners[n]=f}};
  sandbox.window=sandbox;sandbox.M360_ANALYTICS={counterId:id};sandbox.ym=(...x)=>calls.push(x);vm.createContext(sandbox);const run=()=>vm.runInContext(source,sandbox);run();return {sandbox,calls,scripts,listeners,run,storage};
 }
-test('only the production HTTPS homepage initializes once, without Webvisor',()=>{
- const x=setup();x.run();assert.equal(x.scripts.length,1);assert.equal(x.scripts[0].src,'https://mc.yandex.ru/metrika/tag.js');assert.equal(x.calls.length,1);assert.equal(x.calls[0][0],114749900);assert.equal(x.calls[0][1],'init');assert.equal(x.calls[0][2].webvisor,false);assert.equal(x.calls[0][2].clickmap,false);assert.equal(x.calls[0][2].trackLinks,false);
+test('each public HTTPS page initializes once, without Webvisor',()=>{
+ for(const path of ['/', '/index.html', '/video-s-zaezda.html', '/montage-video-360.html']){
+  const x=setup({path});
+  x.run();
+  assert.deepEqual(x.scripts.map(script=>script.src),['https://mc.yandex.ru/metrika/tag.js'],path);
+  assert.equal(x.calls.length,1,path);
+  const [id,event,options]=x.calls[0];
+  assert.equal(id,114749900);
+  assert.equal(event,'init');
+  assert.equal(options.webvisor,false);
+  assert.equal(options.clickmap,false);
+  assert.equal(options.trackLinks,false);
+ }
 });
 test('previews, HTTP, guest page and invalid IDs do not load Metrika',()=>{
- for(const config of [{host:'localhost'},{host:'muchosun.github.io'},{host:'preview.montazh360.ru'},{protocol:'http:'},{path:'/guest.html'},{id:null},{id:'token-is-not-a-counter'},{id:0}]){const x=setup({...config,search:'?utm_source=test'});assert.equal(x.calls.length,0);assert.equal(x.scripts.length,0);if(config.host||config.protocol||config.path)assert.equal(x.storage.size,0);}
+ for(const config of [{host:'localhost'},{host:'muchosun.github.io'},{host:'preview.montazh360.ru'},{protocol:'http:'},{path:'/guest.html'},{path:'/preview/video-s-zaezda.html'},{path:'/video-s-zaezda.html/'},{path:'/another-article.html'},{id:null},{id:'token-is-not-a-counter'},{id:0}]){const x=setup({...config,search:'?utm_source=test'});assert.equal(x.calls.length,0);assert.equal(x.scripts.length,0);if(config.host||config.protocol||config.path)assert.equal(x.storage.size,0);}
 });
 test('same-tab UTM survives navigation; only known bounded campaign keys are stored',()=>{
- const a=setup({search:'?utm_source=qa&utm_campaign=synthetic&phone=private&comment=private&utm_term='+('a'.repeat(500))});
+ const a=setup({path:'/video-s-zaezda.html',search:'?utm_source=qa&utm_campaign=synthetic&phone=private&comment=private&utm_term='+('a'.repeat(500))});
  const b=setup({storage:a.storage});const data=b.sandbox.M360Attribution.get();assert.equal(data.utm_source,'qa');assert.equal(data.utm_campaign,'synthetic');assert.equal(data.utm_term.length,200);assert.equal(data.phone,undefined);assert.equal(data.comment,undefined);data.utm_source='changed';assert.equal(b.sandbox.M360Attribution.get().utm_source,'qa');
  const c=setup({storage:a.storage,search:'?utm_source=new'});assert.equal(c.sandbox.M360Attribution.get().utm_campaign,undefined);
 });
