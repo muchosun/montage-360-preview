@@ -1,0 +1,139 @@
+.consent-masthead {
+  background: #101720;
+  color: #fff;
+}
+
+.consent-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-block: 14px;
+  border-bottom: 1px solid #ffffff36;
+}
+
+.consent-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.consent-back:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.consent-intro {
+  padding-block: clamp(36px, 6vw, 88px);
+}
+
+.consent-intro h1 {
+  max-inline-size: 15em;
+  font-size: clamp(1.75rem, 5.2vw, 4.5rem);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.consent-intro p {
+  max-inline-size: 45ch;
+  margin-top: 20px;
+  color: #e2e6eb;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+}
+
+.consent-layout {
+  display: grid;
+  gap: 24px clamp(32px, 5vw, 72px);
+  align-items: start;
+  padding-block: clamp(28px, 5vw, 72px);
+}
+
+.consent-contents ul {
+  margin: 0;
+  padding: 0 0 0 16px;
+  border-inline-start: 2px solid var(--accent);
+  list-style: none;
+}
+
+.consent-contents a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 6px;
+  font-weight: 650;
+  font-size: .9rem;
+}
+
+.consent-contents a:hover,
+.consent-article p a {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.consent-article {
+  min-width: 0;
+  max-width: 72ch;
+}
+
+.consent-article section {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(22px, 3.2vw, 36px);
+}
+
+.consent-article h2 {
+  margin-bottom: 14px;
+  font-size: clamp(1.25rem, 2.7vw, 1.8rem);
+  line-height: 1.2;
+}
+
+.consent-article p + p {
+  margin-top: 12px;
+}
+
+.consent-article ul {
+  margin: 0 0 12px;
+  padding-inline-start: 25px;
+}
+
+.consent-article li + li {
+  margin-top: 6px;
+}
+
+.consent-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 16px 0 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.consent-details dt,
+.consent-actions span {
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.consent-details dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 850px) {
+  .consent-layout {
+    grid-template-columns: minmax(160px, 235px) minmax(0, 1fr);
+  }
+}

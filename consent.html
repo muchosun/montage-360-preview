@@ -5,19 +5,79 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,follow">
   <meta name="referrer" content="no-referrer">
-  <link rel="icon" href="favicon.ico" sizes="any">
-  <title>Согласие на обработку данных заявки — Монтаж 360°</title>
+  <meta name="theme-color" content="#101720">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" sizes="any">
+  <title>Согласие на обработку персональных данных — Монтаж 360°</title>
   <link rel="stylesheet" href="editorial.css?v=20261212-max-contact">
+  <link rel="stylesheet" href="editorial-latin.css?v=20261128-motion2">
+  <link rel="stylesheet" href="consent.css?v=20261212">
 </head>
-<body>
-  <main class="wrap section">
-    <article style="max-width: 46rem">
-      <h1>Согласие на обработку данных заявки</h1>
-      <p>Я даю ИП Свистову Александру Юрьевичу (ИНН 366226393784, ОГРНИП 318366800065688) согласие на обработку данных, указанных в форме на montazh360.ru. Цель обработки — рассмотреть заявку на монтаж видео и ответить мне по указанному контакту.</p>
-      <p>В заявку входят название или ссылка на площадку, вид активности, один контакт для ответа и комментарий, если я его указал. Сайт передаёт заявку в функцию Yandex Cloud, которая отправляет её в личный диалог оператора с ботом MAX. Содержание заявки хранится в этом диалоге. В Яндекс Метрику передаётся событие подтверждённой отправки.</p>
-      <p>Согласие действует на время работы с заявкой. Отозвать согласие или запросить удаление заявки можно по телефону <a href="tel:+79522176744">+7 952 217-67-44</a>. Если номер заявки сохранился, назовите его при обращении.</p>
-      <p>Версия согласия — max-v1.</p>
-      <p><a class="text-link" href="./#lead">Вернуться к заявке</a></p>
+<body class="consent-page">
+  <a class="skip" href="#consent-document">К тексту согласия</a>
+  <header class="consent-masthead">
+    <div class="wrap consent-top">
+      <a class="brand" href="./" aria-label="Монтаж 360° — главная">монтаж 360°</a>
+      <a class="consent-back" href="./#lead">К форме заявки</a>
+    </div>
+    <div class="wrap consent-intro">
+      <h1>Согласие на обработку персональных данных</h1>
+      <p>Для заявки на монтаж видео. Здесь указано, кто её получит, где она хранится и как отозвать согласие.</p>
+    </div>
+  </header>
+
+  <main class="wrap consent-layout" id="consent-document" tabindex="-1">
+    <nav class="consent-contents" aria-label="Содержание согласия">
+      <ul>
+        <li><a href="#operator">Оператор и цель</a></li>
+        <li><a href="#data">Какие данные обрабатываются</a></li>
+        <li><a href="#delivery">Как обрабатывается заявка</a></li>
+        <li><a href="#retention">Срок действия и хранения</a></li>
+        <li><a href="#withdrawal">Как отозвать согласие</a></li>
+      </ul>
+    </nav>
+
+    <article class="consent-article" aria-label="Текст согласия">
+      <section id="operator" aria-labelledby="operator-title">
+        <h2 id="operator-title">Оператор и цель обработки</h2>
+        <p>Я даю индивидуальному предпринимателю Свистову Александру Юрьевичу согласие на обработку моих персональных данных из формы на montazh360.ru. Данные нужны, чтобы рассмотреть заявку на монтаж видео, уточнить детали и ответить мне по указанному контакту.</p>
+        <dl class="consent-details">
+          <div><dt>ИНН</dt><dd>366226393784</dd></div>
+          <div><dt>ОГРНИП</dt><dd>318366800065688</dd></div>
+        </dl>
+      </section>
+
+      <section id="data" aria-labelledby="data-title">
+        <h2 id="data-title">Какие данные обрабатываются</h2>
+        <ul>
+          <li>Название или ссылка на площадку и вид активности.</li>
+          <li>Один выбранный контакт для ответа — телефон, имя пользователя в Telegram или адрес электронной почты.</li>
+          <li>Комментарий, если я его оставил.</li>
+        </ul>
+        <p>К заявке добавляются её номер и версия согласия. Согласие подтверждается отдельной отметкой в форме при отправке заявки.</p>
+      </section>
+
+      <section id="delivery" aria-labelledby="delivery-title">
+        <h2 id="delivery-title">Как обрабатывается заявка</h2>
+        <p>Сайт принимает данные через форму и передаёт их в функцию Yandex Cloud. Она отправляет заявку в личный диалог оператора с ботом MAX. Оператор просматривает заявку и использует выбранный мной контакт для ответа.</p>
+        <p>Сообщение с заявкой хранится в MAX. Отдельной базы заявок у сайта нет. <a href="https://legal.max.ru/pp">Политика конфиденциальности MAX</a>.</p>
+        <p>После подтверждённой отправки сайт передаёт в Яндекс Метрику событие об успешной заявке. Поля формы в это событие не включаются. Согласие относится к работе с заявкой и не распространяется на рекламные рассылки.</p>
+      </section>
+
+      <section id="retention" aria-labelledby="retention-title">
+        <h2 id="retention-title">Срок действия и хранения</h2>
+        <p>Согласие действует с отправки формы до завершения работы с заявкой или до отзыва. Данные хранятся на время работы с заявкой. После достижения цели или отзыва оператор прекращает обработку и удаляет данные в сроки, предусмотренные законом, если у него нет другого законного основания для их обработки.</p>
+      </section>
+
+      <section id="withdrawal" aria-labelledby="withdrawal-title">
+        <h2 id="withdrawal-title">Как отозвать согласие</h2>
+        <p>Чтобы отозвать согласие, уточнить данные или запросить их удаление, свяжитесь с оператором по телефону <a href="tel:+79522176744">+7 952 217-67-44</a>. Если номер заявки сохранился, назовите его, чтобы оператор мог найти обращение.</p>
+      </section>
+
+      <div class="consent-actions">
+        <a class="button" href="./#lead">Вернуться к заявке</a>
+        <span>Версия согласия max-v1</span>
+      </div>
     </article>
   </main>
 </body>
