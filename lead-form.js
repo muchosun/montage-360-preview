@@ -161,4 +161,5 @@
     link.textContent = "Оставить заявку";
   });
   document.querySelectorAll("[data-lead-reveal]").forEach(link => { link.hidden = false; });
+  if (location.hash === "#lead") section.scrollIntoView();
 })();
