@@ -27,3 +27,9 @@
 .viewer-hd{display:block;width:fit-content;min-height:44px;margin-inline:auto;padding:10px 8px;color:inherit;font-size:.875rem;text-align:center;text-decoration:underline;text-underline-offset:.2em}
 .viewer-hd[hidden]{display:none}
 body:has(.viewer-hd:not([hidden])) #video{max-height:calc(100dvh - 255px)}
+.business-details {
+  margin-top: 8px;
+  color: #4a5460;
+  font-size: 13px;
+  line-height: 1.5;
+}
