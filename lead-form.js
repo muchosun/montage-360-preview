@@ -3,14 +3,14 @@
   const config = window.M360_LEAD_CONFIG;
   const section = document.querySelector("#lead");
   const form = document.querySelector("#lead-form");
-  if (!window.crypto || !crypto.subtle || typeof crypto.randomUUID !== "function") return;
+  if (typeof window.crypto?.randomUUID !== "function") return;
   if (!config || !config.enabled || !section || !form || location.protocol !== "https:" || location.hostname !== "montazh360.ru") return;
   let endpoint, privacy;
   try {
     endpoint = new URL(config.endpoint);
     privacy = new URL(config.privacyUrl);
-    if (endpoint.protocol !== "https:" || !endpoint.hostname.endsWith(".apigw.yandexcloud.net") || endpoint.pathname !== "/leads" || endpoint.search || endpoint.hash || endpoint.username || endpoint.password ||
-        privacy.origin !== "https://montazh360.ru" || privacy.username || privacy.password || !config.consentVersion) return;
+    if (endpoint.protocol !== "https:" || !/^[a-z0-9]+\.apigw\.yandexcloud\.net$/.test(endpoint.hostname) || endpoint.port || endpoint.pathname !== "/leads" || endpoint.search || endpoint.hash || endpoint.username || endpoint.password ||
+        privacy.origin !== "https://montazh360.ru" || privacy.pathname === "/" || privacy.search || privacy.hash || privacy.username || privacy.password || !config.consentVersion) return;
   } catch { return; }
   const button = form.querySelector('[type="submit"]');
   const status = document.querySelector("#lead-status");
@@ -18,14 +18,22 @@
   const consentLink = form.querySelector("[data-privacy-link]");
   const contact = form.elements.namedItem("contact");
   const type = form.elements.namedItem("contact_type");
-  let sending = false, accepted = false;
+  const attemptKey = "m360_telegram_lead_attempt_v1";
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  const pendingKey = "m360_pending_lead_v1";
-  const acceptedKey = "m360_accepted_leads_v1";
-  const seen = new Set();
-  try { for (const id of JSON.parse(sessionStorage.getItem(acceptedKey) || "[]")) if (uuid.test(id)) seen.add(id); } catch { /* Optional browser storage. */ }
-  let pending = null;
-  try { pending = JSON.parse(sessionStorage.getItem(pendingKey) || "null"); } catch { /* No personal fields are stored. */ }
+  const uncertain = "Не получили подтверждение от Telegram. Сообщение могло дойти. Не отправляйте заявку повторно — свяжитесь напрямую и назовите номер ";
+  let attempt;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(attemptKey) || "null");
+    if (uuid.test(saved?.id || "")) attempt = saved;
+  } catch { /* The current page still prevents accidental repeats. */ }
+
+  function remember(value) {
+    attempt = value;
+    try {
+      if (value) sessionStorage.setItem(attemptKey, JSON.stringify(value));
+      else sessionStorage.removeItem(attemptKey);
+    } catch { /* Optional storage. */ }
+  }
 
   function clearErrors() {
     errorBox.hidden = true;
@@ -69,11 +77,18 @@
   type.addEventListener("change", contactMode);
   contactMode();
   consentLink.href = privacy.href;
+  if (attempt) {
+    busy(true);
+    form.setAttribute("aria-busy", "false");
+    button.textContent = attempt.confirmed ? "Заявка принята" : "Проверьте доставку";
+    status.textContent = attempt.confirmed ? "Заявка принята. Номер " + attempt.id : uncertain + attempt.id;
+  }
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    if (sending || accepted) return;
+    if (attempt) return;
     clearErrors();
     const errors = {};
+    if (!form.elements.namedItem("venue").value.trim()) errors.venue = "Укажите название или ссылку на площадку.";
     for (const field of form.elements) {
       if (field.willValidate && !field.validity.valid) errors[field.name] = field.validity.valueMissing ? "Заполните поле." : "Проверьте значение.";
     }
@@ -82,45 +97,68 @@
     if (type.value === "telegram" && !/^[A-Za-z0-9_]{5,32}$/.test(contact.value.replace(/^https:\/\/t\.me\//, "").replace(/^@/, ""))) errors.contact = "Проверьте имя пользователя Telegram.";
     if (Object.keys(errors).length) { showErrors(errors); return; }
     const value = name => form.elements.namedItem(name).value.trim();
-    const data = {venue:value("venue"),city:value("city"),activity:value("activity"),cameras:value("cameras"),contact_type:type.value,contact:contact.value.trim(),flow:value("flow") === "" ? null : Number(value("flow")),comment:value("comment"),consent:true,consent_version:config.consentVersion,attribution:window.M360Attribution ? window.M360Attribution.get() : {}};
-    sending = true; busy(true); button.textContent = "Отправляем…"; status.textContent = "Ждём подтверждение приёма заявки.";
+    const id = crypto.randomUUID();
+    const data = {
+      request_id: id,
+      venue: value("venue"),
+      activity: value("activity"),
+      contact_type: type.value,
+      contact: contact.value.trim(),
+      comment: value("comment"),
+      consent: true,
+      consent_version: config.consentVersion
+    };
+    remember({id, confirmed:false});
+    busy(true);
+    button.textContent = "Отправляем…";
+    status.textContent = "Ждём подтверждение от Telegram.";
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), 12000);
     try {
-      const body = JSON.stringify(data);
-      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
-      const fingerprint = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
-      if (!pending || !uuid.test(pending.key) || pending.fingerprint !== fingerprint) pending = {key:crypto.randomUUID(),fingerprint};
-      try { sessionStorage.setItem(pendingKey, JSON.stringify(pending)); } catch { /* Retry still works within this page. */ }
-      const response = await fetch(endpoint.href, {method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":pending.key},body,signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
+      const response = await fetch(endpoint.href, {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data),
+        signal:controller.signal, credentials:"omit", redirect:"error", referrerPolicy:"no-referrer"
+      });
       const result = await response.json();
-      if (!response.ok || result.ok !== true || !uuid.test(result.id || "")) {
-        if (response.status === 422 && result.errors) { busy(false); showErrors(result.errors); }
-        if (response.status === 409) { pending = null; try { sessionStorage.removeItem(pendingKey); } catch {} }
-        throw new Error(response.status === 429 ? "limit" : "unconfirmed");
-      }
-      accepted = true;
-      status.textContent = "Заявка принята. Номер: " + result.id + ". Свяжемся с вами по указанному контакту.";
-      button.textContent = "Заявка принята";
-      // Only a confirmed persisted ID reaches this path. Contact clicks never do.
-      if (!seen.has(result.id)) {
-        seen.add(result.id);
-        try { sessionStorage.setItem(acceptedKey, JSON.stringify([...seen].slice(-20))); sessionStorage.removeItem(pendingKey); } catch {}
-        const id = Number(window.M360_ANALYTICS && window.M360_ANALYTICS.counterId);
-        if (window.M360_ANALYTICS_READY && id > 0 && typeof window.ym === "function") {
-          try { window.ym(id,"reachGoal","lead_form_success"); } catch { /* The saved request remains successful if analytics is blocked. */ }
+      if (response.status === 200 && result?.confirmed === true && result.id === id) {
+        remember({id, confirmed:true});
+        form.reset();
+        status.textContent = "Заявка принята. Номер " + id + ". Свяжемся с вами по указанному контакту.";
+        button.textContent = "Заявка принята";
+        const counter = Number(window.M360_ANALYTICS?.counterId);
+        if (window.M360_ANALYTICS_READY && counter > 0 && typeof window.ym === "function") {
+          try { window.ym(counter, "reachGoal", "lead_form_success"); } catch { /* Delivery remains confirmed. */ }
         }
+        return;
       }
-      for (const field of form.elements) field.disabled = true;
-    } catch (error) {
-      busy(false);
-      status.textContent = "";
-      errorBox.textContent = error.message === "limit" ? "Слишком много попыток. Повторите через 10 минут или позвоните Александру." : "Не получили подтверждение приёма. Попробуйте ещё раз — повтор той же заявки не создаст дубль. Можно также позвонить Александру.";
-      errorBox.hidden = false;
-      button.textContent = "Повторить отправку";
-      button.disabled = false;
-    } finally { clearTimeout(timeout); sending = false; form.setAttribute("aria-busy", "false"); }
+      const validation = response.status === 422 && result?.error === "validation";
+      const rejected = response.status === 502 && result?.error === "telegram_rejected";
+      const disabled = response.status === 503 && result?.error === "disabled";
+      if (validation || rejected || disabled) {
+        remember(null);
+        busy(false);
+        if (validation && result.errors) showErrors(result.errors);
+        errorBox.textContent = validation ? "Проверьте поля и отправьте заявку ещё раз." :
+          "Заявка не отправлена. Можно попробовать ещё раз или связаться напрямую.";
+        errorBox.hidden = false;
+        status.textContent = "";
+        button.textContent = "Отправить заявку";
+        return;
+      }
+      status.textContent = uncertain + id;
+      button.textContent = "Проверьте доставку";
+    } catch {
+      status.textContent = uncertain + id;
+      button.textContent = "Проверьте доставку";
+    } finally {
+      clearTimeout(timeout);
+      form.setAttribute("aria-busy", "false");
+    }
   });
   section.hidden = false;
-  document.querySelectorAll("[data-lead-cta]").forEach(link => { link.href = "#lead"; link.textContent = "Получить расчёт для площадки"; });
+  document.querySelectorAll("[data-lead-cta]").forEach(link => {
+    link.href = "#lead";
+    link.textContent = "Оставить заявку";
+  });
+  document.querySelectorAll("[data-lead-reveal]").forEach(link => { link.hidden = false; });
 })();
