@@ -8,11 +8,16 @@ paths:
       responses:
         '204': { description: CORS preflight }
       x-yc-apigateway-integration:
-        type: cloud_functions
-        function_id: ${LEAD_FUNCTION_ID}
-        tag: '$latest'
-        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
-        payload_format_version: '1.0'
+        type: dummy
+        http_code: 204
+        http_headers:
+          Access-Control-Allow-Origin: https://montazh360.ru
+          Access-Control-Allow-Methods: POST, OPTIONS
+          Access-Control-Allow-Headers: Content-Type, Idempotency-Key
+          Access-Control-Max-Age: '600'
+          Vary: Origin
+        content:
+          '*': ''
     post:
       responses:
         '201': { description: Saved with opaque ID }
