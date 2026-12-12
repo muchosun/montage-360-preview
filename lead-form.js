@@ -9,7 +9,7 @@
   try {
     endpoint = new URL(config.endpoint);
     privacy = new URL(config.privacyUrl);
-    if (endpoint.protocol !== "https:" || !/^[a-z0-9]+\.apigw\.yandexcloud\.net$/.test(endpoint.hostname) || endpoint.port || endpoint.pathname !== "/leads" || endpoint.search || endpoint.hash || endpoint.username || endpoint.password ||
+    if (endpoint.protocol !== "https:" || !/^[a-z0-9]+(?:\.[a-z0-9]+)?\.apigw\.yandexcloud\.net$/.test(endpoint.hostname) || endpoint.port || endpoint.pathname !== "/leads" || endpoint.search || endpoint.hash || endpoint.username || endpoint.password ||
         privacy.origin !== "https://montazh360.ru" || privacy.pathname === "/" || privacy.search || privacy.hash || privacy.username || privacy.password || !config.consentVersion) return;
   } catch { return; }
   const button = form.querySelector('[type="submit"]');
