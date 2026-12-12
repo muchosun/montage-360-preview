@@ -24,7 +24,7 @@
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') closeMenu(true);
   });
-  mobile.addEventListener('change', () => closeMenu());
+  window.matchMedia('(max-width: 880px)').addEventListener('change', () => closeMenu());
 
   const slides = [
     { title: 'Бобслейная трасса', image: 'assets/editorial/hero-motion-wide-hd.webp', mobileImage: 'assets/editorial/hero-motion-mobile.webp', alt: 'Вид вперёд на бобслейную трассу', desktopFilm: 'bobsleigh-archive', mobileFilm: 'sanki-warm-pov' },
