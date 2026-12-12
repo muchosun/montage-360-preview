@@ -9,8 +9,8 @@
   try {
     endpoint = new URL(config.endpoint);
     privacy = new URL(config.privacyUrl);
-    if (endpoint.protocol !== "https:" || !endpoint.hostname.endsWith(".apigw.yandexcloud.net") || endpoint.pathname !== "/leads" || endpoint.search || endpoint.hash || endpoint.username || endpoint.password ||
-        privacy.origin !== "https://montazh360.ru" || privacy.username || privacy.password || !config.consentVersion) return;
+    if (endpoint.protocol !== "https:" || !/^[a-z0-9]+\.apigw\.yandexcloud\.net$/.test(endpoint.hostname) || endpoint.port || endpoint.pathname !== "/leads" || endpoint.search || endpoint.hash || endpoint.username || endpoint.password ||
+        privacy.origin !== "https://montazh360.ru" || privacy.pathname === "/" || privacy.search || privacy.hash || privacy.username || privacy.password || !config.consentVersion) return;
   } catch { return; }
   const button = form.querySelector('[type="submit"]');
   const status = document.querySelector("#lead-status");
@@ -74,6 +74,7 @@
     if (sending || accepted) return;
     clearErrors();
     const errors = {};
+    if (!form.elements.namedItem("venue").value.trim()) errors.venue = "Укажите название или ссылку на площадку.";
     for (const field of form.elements) {
       if (field.willValidate && !field.validity.valid) errors[field.name] = field.validity.valueMissing ? "Заполните поле." : "Проверьте значение.";
     }
@@ -125,5 +126,9 @@
     } finally { clearTimeout(timeout); sending = false; form.setAttribute("aria-busy", "false"); }
   });
   section.hidden = false;
-  document.querySelectorAll("[data-lead-cta]").forEach(link => { link.href = "#lead"; link.textContent = "Получить расчёт для площадки"; });
+  document.querySelectorAll("[data-lead-cta]").forEach(link => {
+    link.href = "#lead";
+    link.textContent = "Оставить заявку";
+  });
+  document.querySelectorAll("[data-lead-reveal]").forEach(link => { link.hidden = false; });
 })();

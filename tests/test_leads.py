@@ -6,7 +6,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 from backend.api import handle, handler
-from backend.worker import deliver
+from backend.worker import deliver, telegram_sender
 from tests.lead_memory import MemoryRepository
 
 
@@ -96,6 +96,27 @@ class LeadTests(unittest.TestCase):
         self.assertEqual(deliver(self.repo,fail,now=1000)['pending_retry'],1);self.assertIn(lead_id,self.repo.leads);self.assertEqual(self.repo.outbox[lead_id]['status'],'pending')
         self.assertEqual(deliver(self.repo,sent.append,now=1001)['sent'],0)
         self.assertEqual(deliver(self.repo,sent.append,now=1060)['sent'],1);self.assertEqual(self.repo.outbox[lead_id]['status'],'sent');self.assertIn(lead_id,sent[0]);self.assertNotIn('example.test',sent[0]);self.assertNotIn('Тестовый',sent[0]);self.assertNotIn('СИНТЕТИЧЕСКИЙ',sent[0])
+
+    def test_bot_delivery_requires_positive_id_and_matching_private_chat(self):
+        env = {'TELEGRAM_BOT_TOKEN': '123:' + 'X' * 32, 'TELEGRAM_CHAT_ID': '42'}
+        text = 'Новая заявка: расчёт для площадки.\nID: ' + str(uuid.uuid4())
+        with patch.dict('os.environ', env, clear=True), patch('backend.worker.http.client.HTTPSConnection') as transport:
+            connection = transport.return_value
+            response = connection.getresponse.return_value
+            response.status = 200
+            for message in (
+                {'chat': {'id': 42, 'type': 'private'}},
+                {'message_id': 0, 'chat': {'id': 42, 'type': 'private'}},
+                {'message_id': 9, 'chat': {'id': 7, 'type': 'private'}},
+                {'message_id': 9, 'chat': {'id': 42, 'type': 'group'}},
+            ):
+                response.read.return_value = json.dumps({'ok': True, 'result': message}).encode()
+                with self.assertRaises(RuntimeError):
+                    telegram_sender(text)
+            response.read.return_value = b'{"ok":true,"result":{"message_id":9,"chat":{"id":42,"type":"private"}}}'
+            telegram_sender(text)
+            self.assertEqual(json.loads(connection.request.call_args.args[2]), {'chat_id': 42, 'text': text})
+            self.assertEqual(connection.close.call_count, 5)
 
     def test_lease_prevents_concurrent_worker_and_old_completion(self):
         r=self.call(event());lead_id=json.loads(r['body'])['id'];job=self.repo.claim(lead_id,1000);self.assertIsNone(self.repo.claim(lead_id,1001));new=self.repo.claim(lead_id,1091);self.repo.finish(job,1091,True);self.assertEqual(self.repo.outbox[lead_id]['status'],'pending');self.repo.finish(new,1091,True);self.assertEqual(self.repo.outbox[lead_id]['status'],'sent')

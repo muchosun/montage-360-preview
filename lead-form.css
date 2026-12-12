@@ -13,12 +13,17 @@
 .lead-section .field-error { color:#a63223;font-size:.875rem;line-height:1.5; }
 .lead-section .lead-consent { display:flex;align-items:start;gap:12px;min-height:48px;cursor:pointer;font-size:.875rem;line-height:1.6; }
 .lead-section .lead-consent input { width:22px;height:22px;flex-shrink:0;margin:3px 0;accent-color:var(--accent); }
-.lead-section .lead-consent a { text-decoration:underline;text-underline-offset:3px; }
 .lead-section .lead-actions .button { width:100%; }
 .lead-section .lead-actions .button:disabled { cursor:default;opacity:.75; }
-.lead-section .lead-status { margin-top:16px;color:var(--ink);font-size:.9375rem; }
+.lead-section .lead-status { margin-top:16px;color:var(--ink);font-size:.9375rem;overflow-wrap:anywhere; }
 .lead-section .lead-error { margin-top:16px;padding:16px;border-left:3px solid #a63223;background:#fff0ec;color:#792b22;font-size:.9375rem; }
 @media(max-width:800px) { .lead-section .lead-layout { grid-template-columns:minmax(0,1fr);gap:32px; } }
 @media(max-width:540px) { .lead-section .lead-form { grid-template-columns:minmax(0,1fr);gap:18px; }.lead-section .lead-intro{font-size:1rem;} }
 
-.lead-section .lead-consent a { display:inline-flex;align-items:center;min-height:44px; }
+.lead-section h2{font-size:clamp(32px,3vw,45px)}
+.lead-section .lead-intro a,.lead-section .lead-consent-link{text-decoration:underline;text-underline-offset:.2em}
+.lead-section .lead-consent-link{display:block;width:fit-content;margin:6px 0 0 34px;font-size:.875rem}
+.hero-lead{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-inline-start:24px;color:white;font-weight:650;text-decoration:underline;text-underline-offset:.22em}
+@media(max-width:600px){.hero-lead{display:flex;width:fit-content;margin:8px auto 0}}
+.contact-links:has(.contact-lead:not([hidden])) a[href^="https://t.me/"]{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.contact-links:has(.contact-lead:not([hidden])) a[href^="https://t.me/"]:hover{background:#e8e5e1}
