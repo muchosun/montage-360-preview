@@ -3,10 +3,10 @@ import unittest
 from unittest.mock import Mock, patch
 from uuid import uuid4
 
-from backend.telegram_intake import NotAccepted, ORIGIN, handle, send_telegram
+from backend.max_intake import NotAccepted, ORIGIN, handle, send_max
 
 
-class TelegramIntakeTests(unittest.TestCase):
+class MaxIntakeTests(unittest.TestCase):
     def setUp(self):
         self.payload = {
             'request_id': str(uuid4()), 'venue': 'СИНТЕТИЧЕСКАЯ площадка',
@@ -16,7 +16,7 @@ class TelegramIntakeTests(unittest.TestCase):
         self.headers = {'Origin': ORIGIN, 'Content-Type': 'application/json'}
         self.config = {
             'FORM_ENABLED': 'true', 'CONSENT_VERSION': 'qa-v1',
-            'TELEGRAM_CHAT_ID': '42', 'TELEGRAM_BOT_TOKEN': '123:' + 'X' * 32,
+            'MAX_OWNER_USER_ID': '42', 'MAX_BOT_TOKEN': 'X' * 32,
         }
         self.send = Mock(return_value=True)
 
@@ -58,22 +58,29 @@ class TelegramIntakeTests(unittest.TestCase):
         self.send.side_effect = NotAccepted('synthetic marker')
         result = self.call()
         self.assertEqual(result['statusCode'], 502)
-        self.assertEqual(json.loads(result['body']), {'error': 'telegram_rejected'})
+        self.assertEqual(json.loads(result['body']), {'error': 'messenger_rejected'})
         self.send.assert_called_once()
 
-    def test_only_positive_message_id_for_configured_private_chat_counts(self):
-        with patch('backend.telegram_intake.http.client.HTTPSConnection') as transport:
+    def test_only_message_id_for_configured_private_dialog_counts(self):
+        with patch('backend.max_intake.http.client.HTTPSConnection') as transport:
             connection = transport.return_value
             reply = connection.getresponse.return_value
             reply.status = 200
-            token = self.config['TELEGRAM_BOT_TOKEN']
-            for chat, msg_id in (({'id': 42, 'type': 'group'}, 3), ({'id': 18, 'type': 'private'}, 3),
-                                 ({'id': 42, 'type': 'private'}, 0), ({'id': 42, 'type': 'private'}, True)):
-                reply.read.return_value = json.dumps({'ok': True, 'result': {'chat': chat, 'message_id': msg_id}}).encode()
-                self.assertFalse(send_telegram(token, 42, 'СИНТЕТИКА'))
-            reply.read.return_value = b'{"ok":true,"result":{"chat":{"id":42,"type":"private"},"message_id":3}}'
-            self.assertTrue(send_telegram(token, 42, 'СИНТЕТИКА'))
-            method, _, payload, _ = connection.request.call_args.args
+            token = self.config['MAX_BOT_TOKEN']
+            for destination, msg_id in (
+                ({'user_id': 42, 'chat_type': 'chat'}, 'mid.3'),
+                ({'user_id': 18, 'chat_type': 'dialog'}, 'mid.3'),
+                ({'user_id': 42, 'chat_type': 'dialog'}, ''),
+                ({'user_id': 42, 'chat_type': 'dialog'}, True),
+            ):
+                answer = {'message': {'recipient': destination, 'body': {'mid': msg_id}}}
+                reply.read.return_value = json.dumps(answer).encode()
+                self.assertFalse(send_max(token, 42, 'СИНТЕТИКА'))
+            reply.read.return_value = b'{"message":{"recipient":{"chat_type":"dialog","user_id":42},"body":{"mid":"mid.3"}}}'
+            self.assertTrue(send_max(token, 42, 'СИНТЕТИКА'))
+            method, path, payload, headers = connection.request.call_args.args
             self.assertEqual(method, 'POST')
-            self.assertEqual(json.loads(payload)['link_preview_options'], {'is_disabled': True})
+            self.assertEqual(path, '/messages?user_id=42&disable_link_preview=true')
+            self.assertEqual(headers['Authorization'], token)
+            self.assertEqual(json.loads(payload), {'text': 'СИНТЕТИКА'})
             self.assertEqual(connection.close.call_count, 5)

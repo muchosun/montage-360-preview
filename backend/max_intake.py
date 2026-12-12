@@ -1,4 +1,4 @@
-"""One synchronous Telegram delivery. The handler keeps no lead data."""
+"""One synchronous MAX delivery. The handler keeps no lead data."""
 
 import base64
 import http.client
@@ -23,18 +23,15 @@ CONTACT_NAMES = {'phone': 'Телефон', 'email': 'Почта', 'telegram': '
 
 
 class NotAccepted(Exception):
-    """Telegram explicitly rejected the request."""
+    """MAX explicitly rejected the request."""
 
 
-def send_telegram(token, chat_id, text):
-    connection = http.client.HTTPSConnection('api.telegram.org', timeout=5)
-    body = json.dumps({
-        'chat_id': chat_id, 'text': text,
-        'link_preview_options': {'is_disabled': True},
-    })
+def send_max(token, user_id, text):
+    connection = http.client.HTTPSConnection('platform-api2.max.ru', timeout=5)
+    body = json.dumps({'text': text})
     try:
-        connection.request('POST', '/bot' + token + '/sendMessage', body,
-                           {'Content-Type': 'application/json'})
+        connection.request('POST', f'/messages?user_id={user_id}&disable_link_preview=true', body,
+                           {'Content-Type': 'application/json', 'Authorization': token})
         reply = connection.getresponse()
         payload = reply.read(8193)
         if len(payload) > 8192:
@@ -42,19 +39,20 @@ def send_telegram(token, chat_id, text):
         answer = json.loads(payload)
         if not isinstance(answer, dict):
             return False
-        if 400 <= reply.status < 500 and answer.get('ok') is False and answer.get('error_code') == reply.status:
+        if reply.status in (400, 401, 403, 429) and isinstance(answer.get('code'), str):
             raise NotAccepted()
-        message = answer.get('result')
-        if reply.status != 200 or answer.get('ok') is not True or not isinstance(message, dict):
+        message = answer.get('message')
+        if reply.status != 200 or not isinstance(message, dict):
             return False
-        message_id, destination = message.get('message_id'), message.get('chat')
-        return (type(message_id) is int and message_id > 0 and isinstance(destination, dict)
-                and destination.get('type') == 'private' and destination.get('id') == chat_id)
+        content, destination = message.get('body'), message.get('recipient')
+        message_id = content.get('mid') if isinstance(content, dict) else None
+        return (isinstance(message_id, str) and bool(message_id.strip()) and isinstance(destination, dict)
+                and destination.get('chat_type') == 'dialog' and destination.get('user_id') == user_id)
     finally:
         connection.close()
 
 
-def handle(event, config, send=send_telegram):
+def handle(event, config, send=send_max):
     headers = {str(key).lower(): str(value) for key, value in (event.get('headers') or {}).items()}
     origin = headers.get('origin')
     if origin != ORIGIN:
@@ -62,12 +60,12 @@ def handle(event, config, send=send_telegram):
     if event.get('httpMethod') != 'POST':
         return response(405, {'error': 'method'}, origin)
 
-    token = config.get('TELEGRAM_BOT_TOKEN', '')
-    chat = config.get('TELEGRAM_CHAT_ID', '')
+    token = config.get('MAX_BOT_TOKEN', '')
+    recipient = config.get('MAX_OWNER_USER_ID', '')
     version = config.get('CONSENT_VERSION', '')
     if (config.get('FORM_ENABLED') != 'true' or not re.fullmatch(r'[A-Za-z0-9._-]{1,48}', version)
-            or not re.fullmatch(r'[0-9]+:[A-Za-z0-9_-]{20,128}', token)
-            or not re.fullmatch(r'[1-9][0-9]{0,15}', chat) or int(chat) >= 2**52):
+            or not re.fullmatch(r'[!-~]{20,512}', token)
+            or not re.fullmatch(r'[1-9][0-9]{0,18}', recipient) or int(recipient) >= 2**63):
         return response(503, {'error': 'disabled'}, origin)
     if headers.get('content-type', '').partition(';')[0].strip().lower() != 'application/json':
         return response(415, {'error': 'content_type'}, origin)
@@ -104,10 +102,10 @@ def handle(event, config, send=send_telegram):
         f'Согласие на обработку данных: {version}',
     ))
     try:
-        if send(token, int(chat), message):
+        if send(token, int(recipient), message):
             return response(200, {'confirmed': True, 'id': request_id}, origin)
     except NotAccepted:
-        return response(502, {'error': 'telegram_rejected'}, origin)
+        return response(502, {'error': 'messenger_rejected'}, origin)
     except (OSError, ValueError, http.client.HTTPException, RecursionError):
         pass
     return response(503, {'error': 'unconfirmed'}, origin)

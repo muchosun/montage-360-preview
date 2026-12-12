@@ -18,9 +18,9 @@
   const consentLink = form.querySelector("[data-privacy-link]");
   const contact = form.elements.namedItem("contact");
   const type = form.elements.namedItem("contact_type");
-  const attemptKey = "m360_telegram_lead_attempt_v1";
+  const attemptKey = "m360_max_lead_attempt_v1";
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  const uncertain = "Не получили подтверждение от Telegram. Сообщение могло дойти. Не отправляйте заявку повторно — свяжитесь напрямую и назовите номер ";
+  const uncertain = "Не получили подтверждение от MAX. Сообщение могло дойти. Не отправляйте заявку повторно — свяжитесь напрямую и назовите номер ";
   let attempt;
   try {
     const saved = JSON.parse(sessionStorage.getItem(attemptKey) || "null");
@@ -111,7 +111,7 @@
     remember({id, confirmed:false});
     busy(true);
     button.textContent = "Отправляем…";
-    status.textContent = "Ждём подтверждение от Telegram.";
+    status.textContent = "Ждём подтверждение от MAX.";
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
     try {
@@ -132,7 +132,7 @@
         return;
       }
       const validation = response.status === 422 && result?.error === "validation";
-      const rejected = response.status === 502 && result?.error === "telegram_rejected";
+      const rejected = response.status === 502 && result?.error === "messenger_rejected";
       const disabled = response.status === 503 && result?.error === "disabled";
       if (validation || rejected || disabled) {
         remember(null);

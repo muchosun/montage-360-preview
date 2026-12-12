@@ -1,6 +1,6 @@
 openapi: 3.0.0
 info:
-  title: montage-360-telegram-intake
+  title: montage-360-max-intake
   version: 1.0.0
 x-yc-apigateway:
   smartWebSecurity:
@@ -23,13 +23,13 @@ paths:
           '*': ''
     post:
       responses:
-        '200': { description: Confirmed by Telegram in the private chat }
+        '200': { description: Confirmed by MAX in the private chat }
         '422': { description: Invalid form }
-        '502': { description: Telegram explicitly refused delivery }
+        '502': { description: MAX explicitly refused delivery }
         '503': { description: Disabled or delivery outcome unknown }
       x-yc-apigateway-integration:
         type: cloud_functions
         function_id: ${LEAD_FUNCTION_ID}
-        tag: telegram-intake
+        tag: max-intake
         service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
         payload_format_version: '1.0'
