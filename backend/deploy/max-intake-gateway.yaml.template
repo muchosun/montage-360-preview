@@ -1,0 +1,35 @@
+openapi: 3.0.0
+info:
+  title: montage-360-max-intake
+  version: 1.0.0
+x-yc-apigateway:
+  smartWebSecurity:
+    securityProfileId: ${LEAD_SECURITY_PROFILE_ID}
+paths:
+  /leads:
+    options:
+      responses:
+        '204': { description: CORS preflight }
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 204
+        http_headers:
+          Access-Control-Allow-Origin: https://montazh360.ru
+          Access-Control-Allow-Methods: POST, OPTIONS
+          Access-Control-Allow-Headers: Content-Type
+          Access-Control-Max-Age: '600'
+          Vary: Origin
+        content:
+          '*': ''
+    post:
+      responses:
+        '200': { description: Confirmed by MAX in the private chat }
+        '422': { description: Invalid form }
+        '502': { description: MAX explicitly refused delivery }
+        '503': { description: Disabled or delivery outcome unknown }
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${LEAD_FUNCTION_ID}
+        tag: max-intake
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+        payload_format_version: '1.0'
