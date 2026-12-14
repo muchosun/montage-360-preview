@@ -7,8 +7,8 @@ function setup({host='montazh360.ru',protocol='https:',path='/',id=114749900,sea
  document:{scripts,createElement:()=>({}),head:{appendChild:s=>scripts.push(s)},addEventListener:(n,f)=>listeners[n]=f}};
  sandbox.window=sandbox;sandbox.M360_ANALYTICS={counterId:id};sandbox.ym=(...x)=>calls.push(x);vm.createContext(sandbox);const run=()=>vm.runInContext(source,sandbox);run();return {sandbox,calls,scripts,listeners,run,storage};
 }
-test('only the production HTTPS homepage initializes once, without Webvisor',()=>{
- const x=setup();x.run();assert.equal(x.scripts.length,1);assert.equal(x.scripts[0].src,'https://mc.yandex.ru/metrika/tag.js');assert.equal(x.calls.length,1);assert.equal(x.calls[0][0],114749900);assert.equal(x.calls[0][1],'init');assert.equal(x.calls[0][2].webvisor,false);assert.equal(x.calls[0][2].clickmap,false);assert.equal(x.calls[0][2].trackLinks,false);
+test('only the production HTTPS homepage initializes once, with Webvisor',()=>{
+ const x=setup();x.run();assert.equal(x.scripts.length,1);assert.equal(x.scripts[0].src,'https://mc.yandex.ru/metrika/tag.js');assert.equal(x.calls.length,1);assert.equal(x.calls[0][0],114749900);assert.equal(x.calls[0][1],'init');assert.equal(x.calls[0][2].webvisor,true);assert.equal(x.calls[0][2].clickmap,false);assert.equal(x.calls[0][2].trackLinks,false);
 });
 test('previews, HTTP, guest page and invalid IDs do not load Metrika',()=>{
  for(const config of [{host:'localhost'},{host:'muchosun.github.io'},{host:'preview.montazh360.ru'},{protocol:'http:'},{path:'/guest.html'},{id:null},{id:'token-is-not-a-counter'},{id:0}]){const x=setup({...config,search:'?utm_source=test'});assert.equal(x.calls.length,0);assert.equal(x.scripts.length,0);if(config.host||config.protocol||config.path)assert.equal(x.storage.size,0);}

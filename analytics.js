@@ -40,7 +40,7 @@
     document.head.appendChild(script);
   }
   const send = (...args) => { try { window.ym(...args); } catch { /* A blocker must not break contacts. */ } };
-  send(id, "init", { webvisor: false, clickmap: false, trackLinks: false, accurateTrackBounce: true });
+  send(id, "init", { webvisor: true, clickmap: false, trackLinks: false, accurateTrackBounce: true });
   document.addEventListener("click", event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target && typeof event.target.closest === "function" ? event.target.closest("a[href]") : null;
