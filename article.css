@@ -15,6 +15,7 @@
 .article-intro > p:last-child { font-size: clamp(17px, 2.5vw, 21px); }
 .article-figure { margin: 30px 0; }
 .article-figure img { width: 100%; max-height: 410px; height: auto; object-fit: cover; }
+.article-figure--full-frame img { max-height: none; }
 .article-figure figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
 .article-page section, .article-contact { margin-block-start: 36px; }
 .article-page h2 { font-size: clamp(25px, 4vw, 37px); margin-bottom: 12px; }
